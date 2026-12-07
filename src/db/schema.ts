@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export type UserRole = 'admin' | 'engineer' | 'viewer';
-export type DeviceTypeCode =
+export type BuiltInDeviceTypeCode =
   | 'router'
   | 'switch'
   | 'server'
@@ -23,6 +23,7 @@ export type DeviceTypeCode =
   | 'firewall'
   | 'access_point'
   | 'cloud';
+export type DeviceTypeCode = BuiltInDeviceTypeCode | (string & {});
 export type DeviceStatus = 'active' | 'disabled';
 export type LinkMedium = 'copper' | 'fiber' | 'wifi';
 export type LinkStatus = 'active' | 'faulty';

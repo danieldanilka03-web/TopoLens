@@ -2,9 +2,14 @@
 
 import React from 'react';
 import {
+  Camera,
   Cloud,
+  Cpu,
+  HardDrive,
   Monitor,
   Network,
+  Phone,
+  Printer,
   Router,
   Server,
   Shield,
@@ -34,7 +39,24 @@ export function DeviceIcon({
       return <Wifi className={className} />;
     case 'cloud':
       return <Cloud className={className} />;
-    default:
-      return <Network className={className} />;
+    default: {
+      const normalized = String(type).toLowerCase();
+      if (normalized.includes('nas') || normalized.includes('storage') || normalized.includes('san')) {
+        return <HardDrive className={className} />;
+      }
+      if (normalized.includes('print')) {
+        return <Printer className={className} />;
+      }
+      if (normalized.includes('cam') || normalized.includes('cctv')) {
+        return <Camera className={className} />;
+      }
+      if (normalized.includes('phone') || normalized.includes('voip') || normalized.includes('pbx')) {
+        return <Phone className={className} />;
+      }
+      if (normalized.includes('vpn') || normalized.includes('waf') || normalized.includes('ids')) {
+        return <Shield className={className} />;
+      }
+      return <Cpu className={className} />;
+    }
   }
 }

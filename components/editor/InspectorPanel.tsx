@@ -9,8 +9,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  DEVICE_CATALOG,
   DEVICE_TYPE_LIST,
+  getDeviceTypeMeta,
   LINK_MEDIUM_META,
   LINK_STATUS_LABEL,
 } from '../../lib/device-catalog';
@@ -28,11 +28,17 @@ import type {
   LinkStatus,
 } from '../../src/db/schema';
 import { DeviceIcon } from '../DeviceIcon';
-import type { DiagramMeta, EditorDevice, EditorLink } from './types';
+import type {
+  DeviceTypeRecord,
+  DiagramMeta,
+  EditorDevice,
+  EditorLink,
+} from './types';
 
 interface InspectorPanelProps {
   canEdit: boolean;
   diagram: DiagramMeta;
+  deviceTypes?: DeviceTypeRecord[];
   devices: EditorDevice[];
   links: EditorLink[];
   selectedDevice: EditorDevice | null;
@@ -50,6 +56,7 @@ interface InspectorPanelProps {
 export function InspectorPanel({
   canEdit,
   diagram,
+  deviceTypes = [],
   devices,
   links,
   selectedDevice,
@@ -92,6 +99,12 @@ export function InspectorPanel({
       });
     };
 
+    const selectedMeta = getDeviceTypeMeta(selectedDevice.type, deviceTypes);
+    const selectableTypes =
+      deviceTypes.length > 0
+        ? deviceTypes.map((dt) => getDeviceTypeMeta(dt.code, deviceTypes))
+        : DEVICE_TYPE_LIST;
+
     return (
       <aside
         aria-label="Свойства устройства"
@@ -102,7 +115,7 @@ export function InspectorPanel({
             <span
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white"
               style={{
-                backgroundColor: DEVICE_CATALOG[selectedDevice.type].accentHex,
+                backgroundColor: selectedMeta.accentHex,
               }}
             >
               <DeviceIcon type={selectedDevice.type} className="h-3.5 w-3.5" />
@@ -112,7 +125,7 @@ export function InspectorPanel({
                 {selectedDevice.name}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {DEVICE_CATALOG[selectedDevice.type].label}
+                {selectedMeta.label}
               </p>
             </div>
           </div>
@@ -209,7 +222,7 @@ export function InspectorPanel({
                   }
                   className={inputClass}
                 >
-                  {DEVICE_TYPE_LIST.map((dt) => (
+                  {selectableTypes.map((dt) => (
                     <option key={dt.code} value={dt.code}>
                       {dt.label}
                     </option>

@@ -8,7 +8,10 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { DEVICE_CATALOG, DEVICE_TYPE_LIST } from '../../lib/device-catalog';
+import {
+  DEVICE_TYPE_LIST,
+  getDeviceTypeMeta,
+} from '../../lib/device-catalog';
 import type { DeviceTypeCode } from '../../src/db/schema';
 import { DeviceIcon } from '../DeviceIcon';
 import type { DeviceTypeRecord, EditorDevice, FilterState } from './types';
@@ -40,15 +43,10 @@ export function DevicePalette({
     canEdit ? 'palette' : 'search'
   );
 
-  const catalogItems = DEVICE_TYPE_LIST.map((fallback) => {
-    const dbMatch = deviceTypes.find((dt) => dt.code === fallback.code);
-    return {
-      ...fallback,
-      label: dbMatch?.label || fallback.label,
-      defaultPorts: dbMatch?.defaultPorts ?? fallback.defaultPorts,
-      defaultModel: dbMatch?.defaultModel || fallback.defaultModel,
-    };
-  });
+  const catalogItems =
+    deviceTypes.length > 0
+      ? deviceTypes.map((dt) => getDeviceTypeMeta(dt.code, deviceTypes))
+      : DEVICE_TYPE_LIST;
 
   const uniqueVlans = Array.from(
     new Set(
@@ -235,7 +233,7 @@ export function DevicePalette({
                 className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
               >
                 <option value="all">Все типы</option>
-                {DEVICE_TYPE_LIST.map((dt) => (
+                {catalogItems.map((dt) => (
                   <option key={dt.code} value={dt.code}>
                     {dt.shortLabel}
                   </option>
@@ -309,7 +307,7 @@ export function DevicePalette({
               </p>
             ) : (
               matchedDevices.map((dev) => {
-                const meta = DEVICE_CATALOG[dev.type];
+                const meta = getDeviceTypeMeta(dev.type, deviceTypes);
                 return (
                   <button
                     key={dev.id}

@@ -11,16 +11,17 @@ import {
   Route,
   X,
 } from 'lucide-react';
-import { DEVICE_CATALOG, LINK_MEDIUM_META } from '../../lib/device-catalog';
+import { getDeviceTypeMeta, LINK_MEDIUM_META } from '../../lib/device-catalog';
 import {
   findShortestPath,
   type TopologyAnalysisReport,
   type TopologyIssue,
 } from '../../lib/topology-analysis';
-import type { EditorDevice, EditorLink } from './types';
+import type { DeviceTypeRecord, EditorDevice, EditorLink } from './types';
 
 interface AnalysisDrawerProps {
   report: TopologyAnalysisReport;
+  deviceTypes?: DeviceTypeRecord[];
   devices: EditorDevice[];
   links: EditorLink[];
   loading: boolean;
@@ -35,6 +36,7 @@ interface AnalysisDrawerProps {
 
 export function AnalysisDrawer({
   report,
+  deviceTypes = [],
   devices,
   links,
   loading,
@@ -87,11 +89,12 @@ export function AnalysisDrawer({
       >;
     }>(
       (acc, s) => {
+        const meta = getDeviceTypeMeta(s.type, deviceTypes);
         const length = total > 0 ? (s.count / total) * circumference : 0;
         acc.items.push({
           ...s,
-          color: DEVICE_CATALOG[s.type].accentHex,
-          label: DEVICE_CATALOG[s.type].label,
+          color: meta.accentHex,
+          label: meta.label,
           strokeDasharray: `${length} ${circumference - length}`,
           strokeDashoffset: -acc.offset,
         });
@@ -100,7 +103,7 @@ export function AnalysisDrawer({
       },
       { offset: 0, items: [] }
     ).items;
-  }, [report.equipmentStats]);
+  }, [report.equipmentStats, deviceTypes]);
 
   const handleExportReportJson = () => {
     const blob = new Blob([JSON.stringify(report, null, 2)], {
@@ -458,27 +461,30 @@ export function AnalysisDrawer({
                 <div className="min-w-0 flex-1 space-y-1.5 text-xs">
                   {report.equipmentStats
                     .filter((s) => s.count > 0)
-                    .map((s) => (
-                      <div
-                        key={s.type}
-                        className="flex items-center justify-between gap-2"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-xs"
-                            style={{
-                              backgroundColor: DEVICE_CATALOG[s.type].accentHex,
-                            }}
-                          />
-                          <span className="truncate text-slate-700 dark:text-slate-300">
-                            {DEVICE_CATALOG[s.type].shortLabel}
+                    .map((s) => {
+                      const meta = getDeviceTypeMeta(s.type, deviceTypes);
+                      return (
+                        <div
+                          key={s.type}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                              style={{
+                                backgroundColor: meta.accentHex,
+                              }}
+                            />
+                            <span className="truncate text-slate-700 dark:text-slate-300">
+                              {meta.shortLabel}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px] tabular-nums text-slate-900 dark:text-slate-100 shrink-0">
+                            {s.count} ({s.percentage}%)
                           </span>
                         </div>
-                        <span className="font-mono text-[11px] tabular-nums text-slate-900 dark:text-slate-100 shrink-0">
-                          {s.count} ({s.percentage}%)
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               </div>
             </section>

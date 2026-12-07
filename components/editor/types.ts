@@ -48,6 +48,7 @@ export interface DeviceTypeRecord {
   defaultModel: string;
   defaultVendor: string;
   description: string;
+  usageCount?: number;
 }
 
 export interface DiagramMeta {
@@ -75,6 +76,8 @@ export interface NetworkNodeData extends Record<string, unknown> {
   device: EditorDevice;
   usedPorts: number;
   highlightMode: 'none' | 'match' | 'dimmed' | 'issue_error' | 'issue_warning' | 'path';
+  typeShortLabel?: string;
+  typeAccentHex?: string;
 }
 
 export interface NetworkEdgeData extends Record<string, unknown> {

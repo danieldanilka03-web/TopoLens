@@ -447,21 +447,20 @@ export function analyzeTopology(
     }
   }
 
-  // 6. Equipment statistics
+  // 6. Equipment statistics (built-in + any custom device types present)
   const typeCounts = new Map<DeviceTypeCode, number>();
   for (const t of ALL_DEVICE_TYPES) typeCounts.set(t, 0);
   for (const d of devices) {
     typeCounts.set(d.type, (typeCounts.get(d.type) ?? 0) + 1);
   }
-  const equipmentStats: EquipmentStat[] = ALL_DEVICE_TYPES.map((type) => {
-    const count = typeCounts.get(type) ?? 0;
-    return {
+  const equipmentStats: EquipmentStat[] = Array.from(typeCounts.entries()).map(
+    ([type, count]) => ({
       type,
       count,
       percentage:
         devices.length > 0 ? Math.round((count / devices.length) * 1000) / 10 : 0,
-    };
-  });
+    })
+  );
 
   // 7. Medium statistics
   const mediumCounts = new Map<LinkMedium, number>();

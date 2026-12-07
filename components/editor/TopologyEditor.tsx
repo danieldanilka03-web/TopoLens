@@ -41,7 +41,7 @@ import {
   Upload,
 } from 'lucide-react';
 import {
-  DEVICE_CATALOG,
+  getDeviceTypeMeta,
   LINK_MEDIUM_META,
   ROLE_LABELS,
 } from '../../lib/device-catalog';
@@ -318,6 +318,7 @@ function TopologyEditorInner({
         highlightMode = matchedDeviceIds.has(device.id) ? 'match' : 'dimmed';
       }
 
+      const typeMeta = getDeviceTypeMeta(device.type, deviceTypes);
       return {
         id: device.id,
         type: 'networkDevice',
@@ -328,11 +329,14 @@ function TopologyEditorInner({
           device,
           usedPorts: degreeMap.get(device.id) ?? 0,
           highlightMode,
+          typeShortLabel: typeMeta.shortLabel,
+          typeAccentHex: typeMeta.accentHex,
         },
       };
     });
   }, [
     devices,
+    deviceTypes,
     highlight,
     isFilterActive,
     matchedDeviceIds,
@@ -414,10 +418,9 @@ function TopologyEditorInner({
   const addDeviceAt = useCallback(
     (type: DeviceTypeCode, position?: { x: number; y: number }) => {
       if (!canEdit) return;
-      const fallback = DEVICE_CATALOG[type];
-      const dbType = deviceTypes.find((dt) => dt.code === type);
+      const meta = getDeviceTypeMeta(type, deviceTypes);
       const countOfType = devices.filter((d) => d.type === type).length + 1;
-      const prefixMap: Record<DeviceTypeCode, string> = {
+      const prefixMap: Record<string, string> = {
         router: 'RTR',
         switch: 'SW',
         server: 'SRV',
@@ -426,6 +429,10 @@ function TopologyEditorInner({
         access_point: 'AP',
         cloud: 'WAN',
       };
+      const namePrefix =
+        prefixMap[type] ||
+        String(type).replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() ||
+        'DEV';
 
       const pos = position ?? {
         x: 240 + ((devices.length * 48) % 360),
@@ -435,9 +442,9 @@ function TopologyEditorInner({
       const newDevice: EditorDevice = {
         id: `d${diagram.id}-${crypto.randomUUID().slice(0, 8)}`,
         type,
-        name: `${prefixMap[type]}-${String(countOfType).padStart(2, '0')}`,
-        model: dbType?.defaultModel || fallback.defaultModel,
-        vendor: dbType?.defaultVendor || fallback.defaultVendor,
+        name: `${namePrefix}-${String(countOfType).padStart(2, '0')}`,
+        model: meta.defaultModel,
+        vendor: meta.defaultVendor,
         location: '',
         description: '',
         hostname: '',
@@ -445,7 +452,7 @@ function TopologyEditorInner({
         mask: '255.255.255.0',
         mac: '',
         vlan: '',
-        portsCount: dbType?.defaultPorts ?? fallback.defaultPorts,
+        portsCount: meta.defaultPorts,
         status: 'active',
         posX: snapToGrid ? Math.round(pos.x / 20) * 20 : Math.round(pos.x),
         posY: snapToGrid ? Math.round(pos.y / 20) * 20 : Math.round(pos.y),
@@ -527,8 +534,8 @@ function TopologyEditorInner({
       const tgtDev = devices.find((d) => d.id === connection.target);
       if (!srcDev || !tgtDev) return;
 
-      const srcPrefix = DEVICE_CATALOG[srcDev.type]?.portPrefix || 'eth';
-      const tgtPrefix = DEVICE_CATALOG[tgtDev.type]?.portPrefix || 'eth';
+      const srcPrefix = getDeviceTypeMeta(srcDev.type, deviceTypes).portPrefix;
+      const tgtPrefix = getDeviceTypeMeta(tgtDev.type, deviceTypes).portPrefix;
 
       const sourcePort = getNextAvailablePort(
         srcDev.id,
@@ -607,7 +614,7 @@ function TopologyEditorInner({
         'success'
       );
     },
-    [canEdit, devices, links, diagram.id, pushHistory, markDirty, showToast]
+    [canEdit, devices, deviceTypes, links, diagram.id, pushHistory, markDirty, showToast]
   );
 
   const handleUpdateDevice = useCallback(
@@ -811,7 +818,11 @@ function TopologyEditorInner({
     const type = e.dataTransfer.getData(
       'application/topolens-device-type'
     ) as DeviceTypeCode;
-    if (!type || !DEVICE_CATALOG[type]) return;
+    if (!type) return;
+    const isKnown =
+      deviceTypes.some((dt) => dt.code === type) ||
+      Boolean(getDeviceTypeMeta(type, deviceTypes));
+    if (!isKnown) return;
     const pos = reactFlow.screenToFlowPosition({
       x: e.clientX,
       y: e.clientY,
@@ -1221,9 +1232,11 @@ function TopologyEditorInner({
               pannable
               zoomable
               nodeColor={(n) => {
-                const dev = (n.data as NetworkNodeData | undefined)?.device;
+                const data = n.data as NetworkNodeData | undefined;
+                if (data?.typeAccentHex) return data.typeAccentHex;
+                const dev = data?.device;
                 return dev
-                  ? DEVICE_CATALOG[dev.type]?.accentHex || '#64748b'
+                  ? getDeviceTypeMeta(dev.type, deviceTypes).accentHex
                   : '#64748b';
               }}
             />
@@ -1270,6 +1283,7 @@ function TopologyEditorInner({
         {analysisOpen && report ? (
           <AnalysisDrawer
             report={report}
+            deviceTypes={deviceTypes}
             devices={devices}
             links={links}
             loading={analysisLoading}
@@ -1311,6 +1325,7 @@ function TopologyEditorInner({
           <InspectorPanel
             canEdit={canEdit}
             diagram={diagram}
+            deviceTypes={deviceTypes}
             devices={devices}
             links={links}
             selectedDevice={selectedDevice}

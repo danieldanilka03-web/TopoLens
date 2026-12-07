@@ -2,15 +2,17 @@
 
 import React, { memo } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { DEVICE_CATALOG } from '../../lib/device-catalog';
+import { getDeviceTypeMeta } from '../../lib/device-catalog';
 import { DeviceIcon } from '../DeviceIcon';
 import type { NetworkNodeData } from './types';
 
 type CustomNetworkNode = Node<NetworkNodeData, 'networkDevice'>;
 
 function NetworkNodeComponent({ data, selected }: NodeProps<CustomNetworkNode>) {
-  const { device, usedPorts, highlightMode } = data;
-  const meta = DEVICE_CATALOG[device.type] || DEVICE_CATALOG.switch;
+  const { device, usedPorts, highlightMode, typeShortLabel, typeAccentHex } = data;
+  const meta = getDeviceTypeMeta(device.type);
+  const accentHex = typeAccentHex || meta.accentHex;
+  const shortLabel = typeShortLabel || meta.shortLabel;
   const isDisabled = device.status === 'disabled';
 
   let ringClass = 'border-slate-200 dark:border-slate-700';
@@ -46,7 +48,7 @@ function NetworkNodeComponent({ data, selected }: NodeProps<CustomNetworkNode>) 
         <div
           className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
           style={{
-            backgroundColor: isDisabled ? '#64748B' : meta.accentHex,
+            backgroundColor: isDisabled ? '#64748B' : accentHex,
           }}
         >
           <DeviceIcon type={device.type} className="h-4 w-4" />
@@ -56,7 +58,7 @@ function NetworkNodeComponent({ data, selected }: NodeProps<CustomNetworkNode>) 
             {device.name}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="truncate">{meta.shortLabel}</span>
+            <span className="truncate">{shortLabel}</span>
             {isDisabled && (
               <>
                 <span aria-hidden="true">·</span>

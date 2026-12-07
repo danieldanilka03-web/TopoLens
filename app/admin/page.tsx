@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
-import { asc, desc } from 'drizzle-orm';
+import { asc, desc, sql } from 'drizzle-orm';
 import { db } from '../../src/db/index.ts';
-import { deviceTypes, users } from '../../src/db/schema.ts';
+import { devices, deviceTypes, users } from '../../src/db/schema.ts';
 import { ensureSeeded } from '../../src/db/seed-data.ts';
 import { getCurrentUser } from '../../lib/server-auth';
 import { AppHeader } from '../../components/AppHeader';
@@ -20,7 +20,7 @@ export default async function AdminPage() {
 
   await ensureSeeded();
 
-  const [allUsers, allDeviceTypes] = await Promise.all([
+  const [allUsers, allDeviceTypes, usageRows] = await Promise.all([
     db
       .select({
         id: users.id,
@@ -33,7 +33,16 @@ export default async function AdminPage() {
       .from(users)
       .orderBy(desc(users.createdAt)),
     db.select().from(deviceTypes).orderBy(asc(deviceTypes.id)),
+    db
+      .select({
+        type: devices.type,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(devices)
+      .groupBy(devices.type),
   ]);
+
+  const usageMap = new Map(usageRows.map((u) => [u.type, u.count]));
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -44,7 +53,10 @@ export default async function AdminPage() {
           ...u,
           createdAt: u.createdAt.toISOString(),
         }))}
-        initialDeviceTypes={allDeviceTypes}
+        initialDeviceTypes={allDeviceTypes.map((dt) => ({
+          ...dt,
+          usageCount: usageMap.get(dt.code) ?? 0,
+        }))}
       />
     </div>
   );

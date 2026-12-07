@@ -5,7 +5,9 @@ import {
   AlertCircle,
   Check,
   Loader2,
+  Plus,
   Save,
+  Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -49,6 +51,19 @@ export function AdminConsole({
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('engineer');
   const [creating, setCreating] = useState(false);
+
+  // Create & delete device type modal state
+  const [createTypeOpen, setCreateTypeOpen] = useState(false);
+  const [newTypeCode, setNewTypeCode] = useState('');
+  const [newTypeLabel, setNewTypeLabel] = useState('');
+  const [newTypePorts, setNewTypePorts] = useState(4);
+  const [newTypeVendor, setNewTypeVendor] = useState('');
+  const [newTypeModel, setNewTypeModel] = useState('');
+  const [newTypeDescription, setNewTypeDescription] = useState('');
+  const [creatingType, setCreatingType] = useState(false);
+  const [deleteTypeTarget, setDeleteTypeTarget] =
+    useState<DeviceTypeRecord | null>(null);
+  const [deletingType, setDeletingType] = useState(false);
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,6 +168,80 @@ export function AdminConsole({
     }
   };
 
+  const handleCreateDeviceType = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setCreatingType(true);
+    try {
+      const normalizedCode = newTypeCode.trim().toLowerCase();
+      const res = await fetch('/api/device-types', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({
+          code: normalizedCode,
+          label: newTypeLabel.trim(),
+          defaultPorts: newTypePorts,
+          defaultVendor: newTypeVendor.trim(),
+          defaultModel: newTypeModel.trim(),
+          description: newTypeDescription.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Не удалось создать тип устройства.');
+        return;
+      }
+      setDeviceTypesList((prev) => [...prev, data.deviceType]);
+      setCreateTypeOpen(false);
+      setNewTypeCode('');
+      setNewTypeLabel('');
+      setNewTypePorts(4);
+      setNewTypeVendor('');
+      setNewTypeModel('');
+      setNewTypeDescription('');
+      setNotice(`Добавлен тип устройства: ${data.deviceType.label}.`);
+    } catch {
+      setError('Ошибка сети при создании типа устройства.');
+    } finally {
+      setCreatingType(false);
+    }
+  };
+
+  const handleConfirmDeleteDeviceType = async () => {
+    if (!deleteTypeTarget) return;
+    setDeletingType(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/device-types?code=${encodeURIComponent(deleteTypeTarget.code)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Не удалось удалить тип устройства.');
+        setDeleteTypeTarget(null);
+        return;
+      }
+      setDeviceTypesList((prev) =>
+        prev.filter((dt) => dt.code !== deleteTypeTarget.code)
+      );
+      setNotice(`Тип устройства «${deleteTypeTarget.label}» удалён.`);
+      setDeleteTypeTarget(null);
+    } catch {
+      setError('Ошибка сети при удалении типа устройства.');
+    } finally {
+      setDeletingType(false);
+    }
+  };
+
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -199,7 +288,7 @@ export function AdminConsole({
             </button>
           </div>
 
-          {tab === 'users' && (
+          {tab === 'users' ? (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -207,6 +296,15 @@ export function AdminConsole({
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Добавить пользователя</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCreateTypeOpen(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Добавить тип</span>
             </button>
           )}
         </div>
@@ -352,7 +450,8 @@ export function AdminConsole({
                   <th className="px-4 py-3">Портов по умолч.</th>
                   <th className="px-4 py-3">Производитель</th>
                   <th className="px-4 py-3">Модель</th>
-                  <th className="px-5 py-3 text-right">Сохранение</th>
+                  <th className="px-4 py-3">На схемах</th>
+                  <th className="px-5 py-3 text-right">Действия</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -421,20 +520,39 @@ export function AdminConsole({
                         className="w-40 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                       />
                     </td>
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                      {dt.usageCount ?? 0}
+                    </td>
                     <td className="px-5 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={savingId === dt.code}
-                        onClick={() => void handleSaveDeviceType(dt)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 hover:border-blue-600 hover:text-blue-700 disabled:opacity-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                      >
-                        {savingId === dt.code ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Save className="h-3.5 w-3.5" />
-                        )}
-                        <span>Сохранить</span>
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={savingId === dt.code}
+                          onClick={() => void handleSaveDeviceType(dt)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 hover:border-blue-600 hover:text-blue-700 disabled:opacity-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          {savingId === dt.code ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Save className="h-3.5 w-3.5" />
+                          )}
+                          <span>Сохранить</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Удалить тип ${dt.label}`}
+                          title={
+                            (dt.usageCount ?? 0) > 0
+                              ? `Используется на схемах: ${dt.usageCount}`
+                              : `Удалить тип «${dt.label}»`
+                          }
+                          disabled={(dt.usageCount ?? 0) > 0 || savingId === dt.code}
+                          onClick={() => setDeleteTypeTarget(dt)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -558,6 +676,222 @@ export function AdminConsole({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create Device Type Modal */}
+      {createTypeOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-device-type-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <h2
+                id="create-device-type-title"
+                className="text-base font-semibold text-slate-900 dark:text-white"
+              >
+                Новый тип устройства
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCreateTypeOpen(false)}
+                aria-label="Закрыть окно"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={handleCreateDeviceType}
+              className="mt-4 space-y-3.5"
+            >
+              <div>
+                <label
+                  htmlFor="new-type-code"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Код типа (латиница, цифры, _)
+                </label>
+                <input
+                  id="new-type-code"
+                  type="text"
+                  required
+                  pattern="[a-z][a-z0-9_]{1,39}"
+                  value={newTypeCode}
+                  onChange={(e) =>
+                    setNewTypeCode(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')
+                    )
+                  }
+                  placeholder="load_balancer"
+                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-type-label"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Название типа
+                </label>
+                <input
+                  id="new-type-label"
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={newTypeLabel}
+                  onChange={(e) => setNewTypeLabel(e.target.value)}
+                  placeholder="Балансировщик нагрузки"
+                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label
+                    htmlFor="new-type-ports"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Портов
+                  </label>
+                  <input
+                    id="new-type-ports"
+                    type="number"
+                    required
+                    min={1}
+                    max={128}
+                    value={newTypePorts}
+                    onChange={(e) =>
+                      setNewTypePorts(Math.max(1, Number(e.target.value) || 1))
+                    }
+                    className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label
+                    htmlFor="new-type-vendor"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Производитель
+                  </label>
+                  <input
+                    id="new-type-vendor"
+                    type="text"
+                    maxLength={120}
+                    value={newTypeVendor}
+                    onChange={(e) => setNewTypeVendor(e.target.value)}
+                    placeholder="F5 Networks"
+                    className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-type-model"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Модель по умолчанию
+                </label>
+                <input
+                  id="new-type-model"
+                  type="text"
+                  maxLength={120}
+                  value={newTypeModel}
+                  onChange={(e) => setNewTypeModel(e.target.value)}
+                  placeholder="BIG-IP i4600"
+                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-type-desc"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Описание
+                </label>
+                <textarea
+                  id="new-type-desc"
+                  rows={2}
+                  maxLength={500}
+                  value={newTypeDescription}
+                  onChange={(e) => setNewTypeDescription(e.target.value)}
+                  placeholder="Краткое назначение оборудования"
+                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateTypeOpen(false)}
+                  className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingType}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                >
+                  {creatingType && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  <span>Добавить</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Device Type Confirmation Modal */}
+      {deleteTypeTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-device-type-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <h2
+              id="delete-device-type-title"
+              className="text-base font-semibold text-slate-900 dark:text-white"
+            >
+              Удалить тип устройства?
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              Тип «{deleteTypeTarget.label}» (
+              <span className="font-mono">{deleteTypeTarget.code}</span>) будет
+              удалён из справочника и палитры редактора.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingType}
+                onClick={() => setDeleteTypeTarget(null)}
+                className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={deletingType}
+                onClick={() => void handleConfirmDeleteDeviceType()}
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingType && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>Удалить</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -10,6 +10,16 @@ export const DEVICE_TYPE_CODES = [
   'cloud',
 ] as const;
 
+export const DEVICE_TYPE_CODE_REGEX = /^[a-z][a-z0-9_]{1,39}$/;
+
+export const deviceTypeCodeSchema = z
+  .string()
+  .trim()
+  .regex(
+    DEVICE_TYPE_CODE_REGEX,
+    'Код типа должен начинаться с латинской буквы и содержать только a-z, 0-9 и _ (2–40 символов)'
+  );
+
 export const DEVICE_STATUSES = ['active', 'disabled'] as const;
 export const LINK_MEDIA = ['copper', 'fiber', 'wifi'] as const;
 export const LINK_STATUSES = ['active', 'faulty'] as const;
@@ -86,7 +96,7 @@ export const devicePropsSchema = z
 
 export const deviceInputSchema = z.object({
   id: z.string().min(1).max(128),
-  type: z.enum(DEVICE_TYPE_CODES),
+  type: deviceTypeCodeSchema,
   name: z.string().trim().min(1, 'Укажите название устройства').max(120),
   model: z.string().max(120).default(''),
   vendor: z.string().max(120).default(''),
@@ -178,12 +188,21 @@ export const updateUserSchema = z.object({
   password: z.string().min(8).max(128).optional(),
 });
 
+export const deviceTypeCreateSchema = z.object({
+  code: deviceTypeCodeSchema,
+  label: z.string().trim().min(1, 'Укажите название типа').max(120),
+  defaultPorts: z.coerce.number().int().min(1).max(128).default(4),
+  defaultModel: z.string().trim().max(120).default(''),
+  defaultVendor: z.string().trim().max(120).default(''),
+  description: z.string().trim().max(500).default(''),
+});
+
 export const deviceTypeUpdateSchema = z.object({
-  label: z.string().trim().min(1).max(120),
+  label: z.string().trim().min(1, 'Укажите название типа').max(120),
   defaultPorts: z.coerce.number().int().min(1).max(128),
-  defaultModel: z.string().max(120).default(''),
-  defaultVendor: z.string().max(120).default(''),
-  description: z.string().max(500).default(''),
+  defaultModel: z.string().trim().max(120).default(''),
+  defaultVendor: z.string().trim().max(120).default(''),
+  description: z.string().trim().max(500).default(''),
 });
 
 export type DeviceInput = z.infer<typeof deviceInputSchema>;

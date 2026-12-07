@@ -1,4 +1,5 @@
 import type {
+  BuiltInDeviceTypeCode,
   DeviceStatus,
   DeviceTypeCode,
   LinkMedium,
@@ -18,7 +19,7 @@ export interface DeviceTypeMeta {
   description: string;
 }
 
-export const DEVICE_CATALOG: Record<DeviceTypeCode, DeviceTypeMeta> = {
+export const DEVICE_CATALOG: Record<BuiltInDeviceTypeCode, DeviceTypeMeta> = {
   router: {
     code: 'router',
     label: 'Маршрутизатор',
@@ -99,6 +100,71 @@ export const DEVICE_CATALOG: Record<DeviceTypeCode, DeviceTypeMeta> = {
 };
 
 export const DEVICE_TYPE_LIST: DeviceTypeMeta[] = Object.values(DEVICE_CATALOG);
+
+const CUSTOM_ACCENT_PALETTE = [
+  '#0891B2',
+  '#7C3AED',
+  '#D97706',
+  '#059669',
+  '#E11D48',
+  '#2563EB',
+  '#475569',
+];
+
+function getDeterministicAccent(code: string): string {
+  let hash = 0;
+  for (let i = 0; i < code.length; i++) {
+    hash = (hash * 31 + code.charCodeAt(i)) >>> 0;
+  }
+  return CUSTOM_ACCENT_PALETTE[hash % CUSTOM_ACCENT_PALETTE.length];
+}
+
+export function isBuiltInDeviceType(code: string): code is BuiltInDeviceTypeCode {
+  return Object.prototype.hasOwnProperty.call(DEVICE_CATALOG, code);
+}
+
+export function getDeviceTypeMeta(
+  code: string,
+  dbTypes?: Array<{
+    code: string;
+    label: string;
+    defaultPorts: number;
+    defaultModel: string;
+    defaultVendor: string;
+    description?: string;
+  }>
+): DeviceTypeMeta {
+  const dbMatch = dbTypes?.find((dt) => dt.code === code);
+  if (isBuiltInDeviceType(code)) {
+    const base = DEVICE_CATALOG[code];
+    if (!dbMatch) return base;
+    return {
+      ...base,
+      label: dbMatch.label || base.label,
+      shortLabel:
+        dbMatch.label && dbMatch.label !== base.label
+          ? dbMatch.label
+          : base.shortLabel,
+      defaultPorts: dbMatch.defaultPorts ?? base.defaultPorts,
+      defaultModel: dbMatch.defaultModel ?? base.defaultModel,
+      defaultVendor: dbMatch.defaultVendor ?? base.defaultVendor,
+      description: dbMatch.description ?? base.description,
+    };
+  }
+
+  const label = dbMatch?.label || code;
+  return {
+    code,
+    label,
+    shortLabel: label,
+    defaultPorts: dbMatch?.defaultPorts ?? 4,
+    portPrefix: 'eth',
+    defaultModel: dbMatch?.defaultModel ?? '',
+    defaultVendor: dbMatch?.defaultVendor ?? '',
+    accentHex: getDeterministicAccent(code),
+    description: dbMatch?.description ?? '',
+  };
+}
 
 export const LINK_MEDIUM_META: Record<
   LinkMedium,
