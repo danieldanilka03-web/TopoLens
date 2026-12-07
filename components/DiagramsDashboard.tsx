@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { UserRole } from '../src/db/schema';
+import { LocalDateText } from './LocalDateText';
 
 export interface DiagramListItem {
   id: number;
@@ -421,13 +422,7 @@ export function DiagramsDashboard({
                       {item.linksCount}
                     </td>
                     <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap dark:text-slate-400">
-                      {new Date(item.updatedAt).toLocaleString('ru-RU', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      <LocalDateText value={item.updatedAt} mode="datetime" />
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">

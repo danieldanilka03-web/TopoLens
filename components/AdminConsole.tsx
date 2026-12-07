@@ -14,6 +14,7 @@ import {
 import { ROLE_LABELS } from '../lib/device-catalog';
 import type { UserRole } from '../src/db/schema';
 import { DeviceIcon } from './DeviceIcon';
+import { LocalDateText } from './LocalDateText';
 import type { DeviceTypeRecord } from './editor/types';
 
 export interface AdminUserItem {
@@ -412,7 +413,7 @@ export function AdminConsole({
                         )}
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                        {new Date(u.createdAt).toLocaleDateString('ru-RU')}
+                        <LocalDateText value={u.createdAt} mode="date" />
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
