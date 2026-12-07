@@ -18,6 +18,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes topo-flow {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.topo-flow-dash {
+  animation: topo-flow 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topo-flow-dash {
+    animation: none;
+  }
+}
+
 /* Explicit color-scheme tied to app theme toggle, ignoring OS dark preference */
 html {
   color-scheme: light;
