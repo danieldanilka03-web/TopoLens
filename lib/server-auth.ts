@@ -3,7 +3,6 @@ import { cookies } from 'next/headers';
 import { eq } from 'drizzle-orm';
 import { db } from '../src/db/index.ts';
 import { users, type UserRole } from '../src/db/schema.ts';
-import { adminAuth } from '../src/lib/firebase-admin.ts';
 import { SESSION_COOKIE_NAME, verifySessionToken } from './auth';
 
 export interface AuthenticatedUser {
@@ -47,6 +46,7 @@ export async function getCurrentUser(
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const idToken = authHeader.slice(7).trim();
       try {
+        const { adminAuth } = await import('../src/lib/firebase-admin.ts');
         const decoded = await adminAuth.verifyIdToken(idToken);
         const email = (decoded.email || '').toLowerCase();
         if (email) {
