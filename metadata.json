@@ -1,0 +1,6 @@
+{
+  "name": "TopoLens — Редактор и анализ топологии сетей",
+  "description": "Веб-приложение для проектирования, визуализации и структурного анализа компьютерных сетей с ролевым доступом и PostgreSQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
